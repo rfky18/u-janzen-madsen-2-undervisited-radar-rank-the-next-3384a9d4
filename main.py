@@ -11,8 +11,9 @@ iterations, L2 0.02) over per-game features:
   1. log-linear slope of daily visits over nonzero days only, shrunk by
      n/(n+2) so a 2-day launch ramp is not mistaken for a trend
   2. log(last-day visits / first nonzero-day visits)
-  3. -3 * residual std of the log-linear fit (0.30 when fewer than
-     4 nonzero days: a smooth grower breaks out, a spiky one fades)
+  3. -3 * residual std of the log-linear fit over the last 7 nonzero
+     days (0.30 when fewer than 4 nonzero days: a smooth grower breaks
+     out, a spiky one fades)
   4. -log(days_since_release)/2
   5. log(median of last 3 daily visits)/5
   6. 10 * favorites/visits
@@ -43,42 +44,43 @@ import os
 import statistics
 import sys
 
-# --- fitted constants (logistic regression refit on the 6 tune cases) ---
-INTERCEPT = -4.028360346500795
+# --- fitted constants (logistic regression refit on the 6 tune cases;
+# --- recent-window smoothness variant: rstd over last 7 nonzero days) ---
+INTERCEPT = -4.036644635663099
 WEIGHTS = [
-    0.5240620319943151,
-    0.41003051573898414,
-    0.37708909299846183,
-    0.25505888658076886,
-    0.2514097676603451,
-    0.3039001231176674,
-    0.1349219080037877,
-    0.25048337978013907,
-    -0.22814876609946708,
-    0.31423676687693297,
+    0.5175914166739295,
+    0.41835179036784753,
+    0.36200063507397046,
+    0.24030598617212093,
+    0.25552251068743165,
+    0.3085321354056879,
+    0.13584002139408763,
+    0.2552733708273679,
+    -0.26198598991375843,
+    0.31933476005450595,
 ]
 MU = [
     0.023424601793736226,
     0.304296161744056,
-    -0.7435485421550635,
+    -0.8084564245441577,
     -1.7855646040562314,
     0.9057265339173629,
     0.5170134596148264,
     1.3881494661921707,
     -1.7599196365796212,
-    0.013047637687876609,
+    0.01605844915811822,
     -1.4074714374436958,
 ]
 SD = [
     0.07644899911738022,
     0.9689656698225146,
-    0.6253963081292001,
+    0.8309098044288105,
     0.7883027846618572,
     0.3408626685113745,
     0.3017317472949517,
     0.7763607906791696,
     0.867324527956465,
-    0.03691841402283869,
+    0.04646680680822149,
     1.2951495882643569,
 ]
 
@@ -122,8 +124,11 @@ def game_features(game):
             slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
         else:
             slope = 0.0
-        resid = [y - (my + slope * (x - mx)) for x, y in zip(xs, ys)]
-        rstd = math.sqrt(sum(r * r for r in resid) / n)
+        # recent smoothness: residuals over the last 7 nonzero days only,
+        # so an old launch ramp does not dominate the smoothness signal
+        recent = list(zip(xs, ys))[-7:]
+        resid = [y - (my + slope * (x - mx)) for x, y in recent]
+        rstd = math.sqrt(sum(r * r for r in resid) / len(resid))
     else:
         slope = 0.0
         rstd = 0.30
