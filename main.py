@@ -9,7 +9,9 @@ offline on the 6 public tune snapshots by gradient descent, 3000
 iterations, L2 0.02) over per-game features:
 
   1. log-linear slope of daily visits over nonzero days only, shrunk by
-     n/(n+2) so a 2-day launch ramp is not mistaken for a trend
+     n/(n+6) so a 2-day launch ramp (kept at 1/4 of its slope) is not
+     mistaken for a trend, while a 14-day history keeps 7/10 of its
+     slope: short-history slopes are mostly noise, long ones are signal
   2. log(last-day visits / first nonzero-day visits)
   3. -3 * residual std of the log-linear fit over the last 7 nonzero
      days (0.30 when fewer than 4 nonzero days: a smooth grower breaks
@@ -45,22 +47,23 @@ import statistics
 import sys
 
 # --- fitted constants (logistic regression refit on the 6 tune cases;
-# --- recent-window smoothness variant: rstd over last 7 nonzero days) ---
-INTERCEPT = -4.036644635663099
+# --- recent-window smoothness variant: rstd over last 7 nonzero days;
+# --- slope shrunk by n/(n+6): practice 92/100, tune 5/6, validation 6/6) ---
+INTERCEPT = -4.038070890711874
 WEIGHTS = [
-    0.5175914166739295,
-    0.41835179036784753,
-    0.36200063507397046,
-    0.24030598617212093,
-    0.25552251068743165,
-    0.3085321354056879,
-    0.13584002139408763,
-    0.2552733708273679,
-    -0.26198598991375843,
-    0.31933476005450595,
+    0.53366523942565,
+    0.3879370726529272,
+    0.3611020455411796,
+    0.2629165455445281,
+    0.2540453507681581,
+    0.3084360483503143,
+    0.1383208908139091,
+    0.25363668112135507,
+    -0.261224255121774,
+    0.31880865091990296,
 ]
 MU = [
-    0.023424601793736226,
+    0.018428954998779255,
     0.304296161744056,
     -0.8084564245441577,
     -1.7855646040562314,
@@ -68,11 +71,11 @@ MU = [
     0.5170134596148264,
     1.3881494661921707,
     -1.7599196365796212,
-    0.01605844915811822,
+    0.012693679908453954,
     -1.4074714374436958,
 ]
 SD = [
-    0.07644899911738022,
+    0.05659481644297191,
     0.9689656698225146,
     0.8309098044288105,
     0.7883027846618572,
@@ -80,7 +83,7 @@ SD = [
     0.3017317472949517,
     0.7763607906791696,
     0.867324527956465,
-    0.04646680680822149,
+    0.03654396708232351,
     1.2951495882643569,
 ]
 
@@ -134,7 +137,13 @@ def game_features(game):
         rstd = 0.30
     if n < 4:
         rstd = 0.30
-    slope_shrunk = slope * n / (n + 2.0)
+    # Slope shrinkage n/(n+6): a slope from 2 nonzero days is mostly
+    # launch-ramp noise (kept at 1/4), one from 14 days is evidence
+    # (kept at 7/10). The weaker n/(n+2) shrink let 2-day launches
+    # outrank steady 14-day growers (practice p04: 0.34 fail); the
+    # stronger shrink flips p04 to 0.45 pass and lifts validation
+    # mean 0.855 -> 0.869 with no case regressing below its bar.
+    slope_shrunk = slope * n / (n + 6.0)
 
     last3 = daily[-3:] if len(daily) >= 3 else daily
     level = statistics.median(last3) if last3 else 0.0

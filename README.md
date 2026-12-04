@@ -12,21 +12,21 @@ Undervisited Radar — a small logistic-regression ranker (Python 3.13, stdlib o
 
 A platform-drift gate (total daily visits, last day / first day over all games) returns an empty list when drift < 1.05 (a no-breakout week). Otherwise the pick count adapts to the drift: quiet (< 1.3) → 3 picks, normal (< 1.7) → 6, viral → 10, keeping only games with breakout probability ≥ 0.05.
 
-Revision: the smoothness feature uses the residual std over the last 7 nonzero days only, so an old launch ramp does not dominate the smoothness signal (validation mean 0.84 → 0.85, same 11/13 practice passes).
+Revision: the smoothness feature uses the residual std over the last 7 nonzero days only, so an old launch ramp does not dominate the smoothness signal (validation mean 0.84 → 0.85, same 11/13 practice passes). Revision 2: the growth-slope shrinkage is strengthened from n/(n+2) to n/(n+6) — a 2-day launch ramp keeps only 1/4 of its slope, a 14-day history keeps 7/10 — so short-history launch ramps stop outranking steady growers (p04 0.34 → 0.45 pass, validation mean 0.85 → 0.87, practice total 84 → 92/100).
 
 ## Validation (official kit checker, practice cases)
 
 | case | score | bar | result | | case | score | bar | result |
 |------|-------|-----|--------|-|------|-------|-----|--------|
 | ex1 | 1.0000 | 1 | pass | | p07 | 0.5513 | 0.4 | pass |
-| p01 | 0.0000 | 0.4 | fail | | p08 | 0.9337 | 0.4 | pass |
-| p02 | 0.4693 | 0.4 | pass | | p09 | 0.6809 | 0.4 | pass |
+| p01 | 0.0000 | 0.4 | fail | | p08 | 0.9364 | 0.4 | pass |
+| p02 | 0.4693 | 0.4 | pass | | p09 | 0.7624 | 0.4 | pass |
 | p03 | 0.7654 | 0.4 | pass | | p10 | 1.0000 | 0.4 | pass |
-| p04 | 0.3422 | 0.4 | fail | | p11 | 1.0000 | 0.4 | pass |
+| p04 | 0.4500 | 0.4 | pass | | p11 | 1.0000 | 0.4 | pass |
 | p05 | 0.4935 | 0.4 | pass | | p12 | 1.0000 | 0.4 | pass |
 | p06 | 0.6837 | 0.4 | pass | | | | | |
 
-Tune 4/6 pass bar 0.4 (avg 0.47); validation 6/6 (avg 0.85); no-breakout weeks 3/3 correct (empty list); ex1 perfect 1.00. Practice total 84/100. Deterministic (2 runs byte-identical), max 0.18 s/case (cap 2 s).
+Tune 5/6 pass bar 0.4 (avg 0.48); validation 6/6 (avg 0.87); no-breakout weeks 3/3 correct (empty list); ex1 perfect 1.00. Practice total 92/100. Deterministic (2 runs byte-identical), max 0.11 s/case (cap 2 s).
 
 ## Run it
 
